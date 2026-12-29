@@ -1,0 +1,41 @@
+name: Windows 6H Session
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Initialize
+        shell: pwsh
+        run: |
+          Write-Host "Windows Runner Started"
+          Write-Host "Maximum duration: 6 hours"
+
+      - name: Setup Tailscale
+        shell: pwsh
+        env:
+          TS_AUTHKEY: ${{ secrets.TS_AUTHKEY }}
+        run: |
+          if (-not $env:TS_AUTHKEY) {
+            throw "Missing TS_AUTHKEY secret"
+          }
+
+          winget install --id Tailscale.Tailscale `
+            --silent --accept-package-agreements `
+            --accept-source-agreements
+
+          $tailscale = "$env:ProgramFiles\Tailscale\tailscale.exe"
+
+          & $tailscale up --authkey="$env:TS_AUTHKEY" --hostname="github-windows-6h"
+
+          & $tailscale ip -4
+
+      - name: Keep Session Alive
+        shell: pwsh
+        run: |
+          Write-Host "Session active for 6 hours"
+          Start-Sleep -Seconds 21600
